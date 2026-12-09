@@ -5,7 +5,8 @@ import { join, resolve } from "node:path";
 const ROOT = resolve(import.meta.dirname, "..");
 const BIN = join(ROOT, "node_modules", ".bin");
 const TSC = join(BIN, process.platform === "win32" ? "tsc.cmd" : "tsc");
-const ZI = join(BIN, process.platform === "win32" ? "zi.cmd" : "zi");
+const LOCAL_ZI = join(ROOT, "node_modules", "zi", "zig-out", "bin", process.platform === "win32" ? "zi.exe" : "zi");
+const ZI = process.env.ZI_BIN || (existsSync(LOCAL_ZI) ? LOCAL_ZI : join(BIN, process.platform === "win32" ? "zi.cmd" : "zi"));
 
 const args = new Set(process.argv.slice(2));
 const runTsc = args.size === 0 || args.has("--typecheck");

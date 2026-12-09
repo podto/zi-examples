@@ -6,7 +6,8 @@
   "scripts": {
     "typecheck": "node scripts/verify.mjs --typecheck",
     "test": "node scripts/verify.mjs --test",
-    "verify": "node scripts/verify.mjs"
+    "verify": "node scripts/verify.mjs",
+    "link:local": "node scripts/link-local.mjs"
   },
   "dependencies": {
     "zi": "npm:@podto/zi-core@0.1.0-rc.5"
