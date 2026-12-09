@@ -18,7 +18,10 @@ test("8 个分类全部 89 个 zi/ui 组件样例可正常挂载、交互与切�
 
   for (const [label, anchor] of SECTION_ANCHORS) {
     s.click(s.getByText(label));
-    expect(s.getByText(anchor)).toBeTruthy();
+    const anchorId = s.getByText(anchor);
+    expect(anchorId).toBeTruthy();
+    const r = s.rect(anchorId);
+    expect(r !== null && r.h >= 14).toBeTruthy();
   }
 
   s.click(s.getByText("弹层与反馈"));

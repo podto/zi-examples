@@ -95,8 +95,8 @@ import {
 
 function demoBlock(title: string, node: number) {
   return (
-    <Column style={{ gap: 8, padding: 12 }}>
-      <Text text={title} style={{ fontSize: 13, fontWeight: 600 }} />
+    <Column style={{ gap: 8, padding: 12, flexShrink: 0 }}>
+      <Text text={title} style={{ fontSize: 13, fontWeight: 600, flexShrink: 0 }} />
       {node}
     </Column>
   );
@@ -236,7 +236,7 @@ export function buildLayoutExamples() {
     demoBlock("Divider", divider),
     demoBlock("GroupHeader", groupHeader),
     demoBlock("Splitter", splitter),
-    demoBlock("ToolWindowStripe & StripeButton", stripe),
+    demoBlock("ToolWindowStripe & StripeButton", <Box style={{ height: 140 }}>{stripe}</Box>),
     demoBlock("StatusBar", statusBar),
   ]);
 }
@@ -1089,7 +1089,7 @@ export function buildDataExamples() {
     demoBlock("Counters", counters),
     demoBlock("Table", table),
     demoBlock("DataTable", dataTable),
-    demoBlock("Tree", tree),
+    demoBlock("Tree", <Box style={{ height: 120 }}>{tree}</Box>),
     demoBlock("VirtualList", virtualList),
     demoBlock("Carousel", carousel),
   ]);
@@ -1164,7 +1164,7 @@ export function buildCodeChartExamples() {
 
   return zi.h(Column, { style: { gap: 12 } }, [
     demoBlock("Code", codeSnippet),
-    demoBlock("CodeEditor", editor),
+    demoBlock("CodeEditor", <Box style={{ height: 180 }}>{editor}</Box>),
     demoBlock("FindBar", findBar),
     demoBlock("LineChart", lineChart),
     demoBlock("BarChart", barChart),
