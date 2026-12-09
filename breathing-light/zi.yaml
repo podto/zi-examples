@@ -1,0 +1,11 @@
+app:
+  name: breathing-light
+  id: dev.zi.breathinglight
+  version: 0.1.0
+  entry: App.tsx
+
+window:
+  title: zi — Breathing Light
+  width: 640
+  height: 420
+

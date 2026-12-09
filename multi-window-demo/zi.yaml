@@ -1,0 +1,11 @@
+app:
+  name: multi-window-demo
+  id: dev.zi.multiwindowdemo
+  version: 0.1.0
+  entry: App.tsx
+
+window:
+  title: zi — Multi-Window Demo
+  width: 640
+  height: 480
+

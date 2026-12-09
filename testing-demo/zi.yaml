@@ -1,0 +1,10 @@
+app:
+  name: testing-demo
+  id: dev.zi.testingdemo
+  version: 1.0.0
+  entry: src/App.tsx
+
+window:
+  title: testing-demo
+  width: 400
+  height: 300

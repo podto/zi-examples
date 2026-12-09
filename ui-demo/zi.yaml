@@ -1,0 +1,11 @@
+app:
+  name: ui-demo
+  id: dev.zi.uidemo
+  version: 0.1.0
+  entry: Demo.tsx
+
+window:
+  title: zi/ui — Component Showcase
+  width: 1120
+  height: 760
+

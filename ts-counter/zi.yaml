@@ -1,0 +1,11 @@
+app:
+  name: ts-counter
+  id: dev.zi.tscounter
+  version: 0.1.0
+  entry: App.tsx
+
+window:
+  title: zi — Counter & Router
+  width: 720
+  height: 520
+

@@ -1,0 +1,11 @@
+app:
+  name: transparent-demo
+  id: dev.zi.transparentdemo
+  version: 0.1.0
+  entry: App.tsx
+
+window:
+  title: zi — Transparent Window
+  width: 480
+  height: 320
+  transparent: true

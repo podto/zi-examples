@@ -1,0 +1,10 @@
+app:
+  name: code-editor-app
+  id: dev.zi.codeeditorapp
+  version: 1.0.0
+  entry: src/App.tsx
+
+window:
+  title: zi Code Editor
+  width: 1200
+  height: 780

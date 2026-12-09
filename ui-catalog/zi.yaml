@@ -1,0 +1,13 @@
+app:
+  name: ui-catalog
+  id: dev.zi.uicatalog
+  version: 1.0.0
+  entry: src/App.tsx
+
+window:
+  title: zi/ui Component Catalog
+  width: 1200
+  height: 820
+  scroll: false
+  titlebar: immersive
+  titlebar_height: 40

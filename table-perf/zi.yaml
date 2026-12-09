@@ -1,0 +1,11 @@
+app:
+  name: table-perf
+  id: dev.zi.tableperf
+  version: 0.1.0
+  entry: App.tsx
+
+window:
+  title: zi — DataTable Perf Demo
+  width: 1120
+  height: 720
+

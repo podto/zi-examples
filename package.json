@@ -1,0 +1,18 @@
+{
+  "name": "@podto/zi-examples",
+  "private": true,
+  "type": "module",
+  "description": "Standalone example applications for the zi UI framework",
+  "scripts": {
+    "typecheck": "node scripts/verify.mjs --typecheck",
+    "test": "node scripts/verify.mjs --test",
+    "verify": "node scripts/verify.mjs"
+  },
+  "dependencies": {
+    "zi": "npm:@podto/zi-core@0.1.0-rc.4"
+  },
+  "devDependencies": {
+    "@podto/zi": "0.1.0-rc.4",
+    "typescript": "^5.8.0"
+  }
+}

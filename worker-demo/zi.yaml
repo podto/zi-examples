@@ -1,0 +1,10 @@
+app:
+  name: worker-demo
+  id: dev.zi.workerdemo
+  version: 1.0.0
+  entry: src/App.tsx
+
+window:
+  title: zi.worker — Redis RESP Demo
+  width: 720
+  height: 520
