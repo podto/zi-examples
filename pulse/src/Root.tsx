@@ -121,19 +121,11 @@ function palette(dark: boolean) {
 }
 
 function ReactiveIcon(props: { src: () => string; size: number }) {
-  const img = <Image src={props.src()} width={props.size} height={props.size} vector={true} />;
-  zi.createEffect(() => {
-    __zi_image_set_src(img, props.src());
-  });
-  return img;
+  return <Image src={props.src} width={props.size} height={props.size} vector={true} />;
 }
 
 function ReactiveText(props: { text: () => string; style?: any }) {
-  const el = <Text style={props.style} />;
-  zi.createEffect(() => {
-    zi.setText(el, props.text());
-  });
-  return el;
+  return <Text text={props.text} style={props.style} />;
 }
 
 export default function Root() {
@@ -1406,7 +1398,7 @@ export default function Root() {
       const dark = isDark();
       const p = palette(dark);
       const col = hoveredCol();
-      __zi_image_set_src(chartImg, buildCpuDotMatrixSvg(rangeSamples(), dark, col));
+      zi.setImageSrc(chartImg, buildCpuDotMatrixSvg(rangeSamples(), dark, col));
       zi.patchStyle(chartBox, {
         background: dark ? "rgba(10,132,255,0.10)" : "rgba(0,122,255,0.06)",
       });
@@ -1417,7 +1409,7 @@ export default function Root() {
       zi.patchStyle(tipUserVal, { color: p.textPrimary });
       const colX = 14 + CPU_CHART_PAD + Math.max(0, col) * CPU_CHART_STEP_X;
       const tipLeft = Math.max(0, Math.min(CPU_CHART_WIDTH + 28 - 126, Math.round(colX - 63)));
-      __zi_set_left(tooltipCard, tipLeft);
+      zi.setLeft(tooltipCard, tipLeft);
       zi.patchStyle(tooltipCard, {
         display: col >= 0 ? "flex" : "none",
         background: dark ? "#2C2C2E" : "#FFFFFF",
