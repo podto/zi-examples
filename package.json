@@ -9,10 +9,10 @@
     "verify": "node scripts/verify.mjs"
   },
   "dependencies": {
-    "zi": "npm:@podto/zi-core@0.1.0-rc.4"
+    "zi": "npm:@podto/zi-core@0.1.0-rc.5"
   },
   "devDependencies": {
-    "@podto/zi": "0.1.0-rc.4",
+    "@podto/zi": "0.1.0-rc.5",
     "typescript": "^5.8.0"
   }
 }
