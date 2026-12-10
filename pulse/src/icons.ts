@@ -235,39 +235,49 @@ export const CPU_CHART_PAD = 6;
 export const CPU_CHART_WIDTH = Math.round(CPU_CHART_PAD * 2 + (CPU_CHART_COLS - 1) * CPU_CHART_STEP_X);
 export const CPU_CHART_HEIGHT = Math.round(CPU_CHART_PAD * 2 + 17 * CPU_CHART_STEP_Y);
 
-export function buildCpuDotMatrixSvg(samples: CpuSample[], dark: boolean, hoveredCol = -1): string {
+export function drawCpuDotMatrix(
+  ctx: { setFillColor(r: number, g: number, b: number, a?: number): void; fillCircle(cx: number, cy: number, r: number): void },
+  samples: CpuSample[],
+  dark: boolean,
+  hoveredCol = -1,
+): void {
   const cols = samples.length;
   const rows = 18;
   const r = 2.85;
-  const bgHex = dark ? "#64D2FF" : "#007AFF";
-  const sysHex = dark ? "#FF453A" : "#FF3B30";
-  const userHex = dark ? "#0A84FF" : "#007AFF";
+  const bgRgb: [number, number, number] = dark ? [100 / 255, 210 / 255, 1] : [0, 122 / 255, 1];
+  const sysRgb: [number, number, number] = dark ? [1, 69 / 255, 58 / 255] : [1, 59 / 255, 48 / 255];
+  const userRgb: [number, number, number] = dark ? [10 / 255, 132 / 255, 1] : [0, 122 / 255, 1];
   const hasHover = hoveredCol >= 0 && hoveredCol < cols;
 
-  const parts: string[] = [];
   for (let c = 0; c < cols; c++) {
     const s = samples[c];
     const sysRows = Math.min(rows, Math.max(0, Math.round((s.sys / 100) * rows)));
     const totalRows = Math.min(rows, Math.max(sysRows, Math.round(((s.sys + s.user) / 100) * rows)));
-    const cx = (CPU_CHART_PAD + c * CPU_CHART_STEP_X).toFixed(1);
+    const cx = CPU_CHART_PAD + c * CPU_CHART_STEP_X;
     const isHov = hasHover && c === hoveredCol;
-    const activeOp = isHov ? "1" : hasHover ? "0.34" : "0.88";
-    const bgOp = isHov ? (dark ? "0.26" : "0.22") : hasHover ? (dark ? "0.12" : "0.11") : dark ? "0.16" : "0.13";
+    const activeOp = isHov ? 1 : hasHover ? 0.34 : 0.88;
+    const bgOp = isHov ? (dark ? 0.26 : 0.22) : hasHover ? (dark ? 0.12 : 0.11) : dark ? 0.16 : 0.13;
 
-    for (let row = 0; row < rows; row++) {
-      const fromBottom = rows - 1 - row;
-      const cy = (CPU_CHART_PAD + row * CPU_CHART_STEP_Y).toFixed(1);
-      let fill = bgHex;
-      let op = bgOp;
-      if (fromBottom < sysRows) {
-        fill = sysHex;
-        op = activeOp;
-      } else if (fromBottom < totalRows) {
-        fill = userHex;
-        op = activeOp;
+    // Group per-column dots by paint state (at most 3 setFillColor calls per column).
+    const emptyCount = rows - totalRows;
+    if (emptyCount > 0) {
+      ctx.setFillColor(bgRgb[0], bgRgb[1], bgRgb[2], bgOp);
+      for (let row = 0; row < emptyCount; row++) {
+        ctx.fillCircle(cx, CPU_CHART_PAD + row * CPU_CHART_STEP_Y, r);
       }
-      parts.push(`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}" fill-opacity="${op}"/>`);
+    }
+    const userCount = totalRows - sysRows;
+    if (userCount > 0) {
+      ctx.setFillColor(userRgb[0], userRgb[1], userRgb[2], activeOp);
+      for (let row = emptyCount; row < rows - sysRows; row++) {
+        ctx.fillCircle(cx, CPU_CHART_PAD + row * CPU_CHART_STEP_Y, r);
+      }
+    }
+    if (sysRows > 0) {
+      ctx.setFillColor(sysRgb[0], sysRgb[1], sysRgb[2], activeOp);
+      for (let row = rows - sysRows; row < rows; row++) {
+        ctx.fillCircle(cx, CPU_CHART_PAD + row * CPU_CHART_STEP_Y, r);
+      }
     }
   }
-  return svgUri(parts.join(""), `0 0 ${CPU_CHART_WIDTH} ${CPU_CHART_HEIGHT}`);
 }

@@ -2,6 +2,7 @@ import { Box, Column, Control, For, Image, Match, Row, Scrollable, Show, Stack, 
 import {
   Badge,
   Button,
+  Canvas2D,
   Card,
   DataTable,
   Dialog,
@@ -41,7 +42,7 @@ import {
   CPU_CHART_STEP_X,
   CPU_CHART_WIDTH,
   NAV_ICONS,
-  buildCpuDotMatrixSvg,
+  drawCpuDotMatrix,
   type CpuSample,
 } from "./icons.ts";
 
@@ -1302,18 +1303,26 @@ export default function Root() {
       />
     );
 
+    const tooltipLeft = () => {
+      const col = hoveredCol();
+      const colX = 14 + CPU_CHART_PAD + Math.max(0, col) * CPU_CHART_STEP_X;
+      return Math.max(0, Math.min(CPU_CHART_WIDTH + 28 - 126, Math.round(colX - 63)));
+    };
+
     const tooltipCard = (
       <Column
         position="absolute"
         top={4}
-        left={0}
+        left={tooltipLeft}
         pointerEvents="none"
         style={{
           width: 126,
           radius: 10,
           padding: { left: 10, right: 10, top: 8, bottom: 8 },
           gap: 4,
-          display: "none",
+          display: () => (hoveredCol() >= 0 ? "flex" : "none"),
+          background: () => (isDark() ? "#2C2C2E" : "#FFFFFF"),
+          border: () => ({ width: 1, color: isDark() ? "#3A3A3F" : "rgba(0,0,0,0.08)" }),
         }}
       >
         {tipTimeEl}
@@ -1332,39 +1341,29 @@ export default function Root() {
       </Column>
     );
 
-    const chartImg = (
-      <Image
-        src={buildCpuDotMatrixSvg(rangeSamples(), isDark(), -1)}
-        width={CPU_CHART_WIDTH}
-        height={CPU_CHART_HEIGHT}
-        vector={true}
-      />
-    );
-
-    const hoverStrips = (
-      <Row
-        position="absolute"
-        top={0}
-        left={CPU_CHART_PAD - Math.floor(CPU_CHART_STEP_X / 2)}
+    const chartCanvas = (
+      <Control
+        onHover={(h: boolean) => {
+          if (!h) hoveredCol.set(-1);
+        }}
+        onPointerMove={(lx: number) => {
+          const idx = Math.round((lx - CPU_CHART_PAD) / CPU_CHART_STEP_X);
+          const clamped = Math.max(0, Math.min(CPU_CHART_COLS - 1, idx));
+          if (hoveredCol.peek() !== clamped) hoveredCol.set(clamped);
+        }}
         style={{
-          width: CPU_CHART_COLS * CPU_CHART_STEP_X,
+          width: CPU_CHART_WIDTH,
           height: CPU_CHART_HEIGHT,
         }}
       >
-        {...Array.from({ length: CPU_CHART_COLS }, (_, c) => (
-          <Control
-            onHover={(h: boolean) => {
-              if (h) hoveredCol.set(c);
-              else if (hoveredCol.peek() === c) hoveredCol.set(-1);
-            }}
-            style={{
-              width: CPU_CHART_STEP_X,
-              height: CPU_CHART_HEIGHT,
-              background: "transparent",
-            }}
-          />
-        ))}
-      </Row>
+        <Canvas2D
+          width={CPU_CHART_WIDTH}
+          height={CPU_CHART_HEIGHT}
+          draw={(ctx) => {
+            drawCpuDotMatrix(ctx, rangeSamples(), isDark(), hoveredCol());
+          }}
+        />
+      </Control>
     );
 
     const chartBox = (
@@ -1373,12 +1372,10 @@ export default function Root() {
           radius: 12,
           padding: { left: 14, right: 14, top: 12, bottom: 10 },
           gap: 6,
+          background: () => (isDark() ? "rgba(10,132,255,0.10)" : "rgba(0,122,255,0.06)"),
         }}
       >
-        <Stack>
-          {chartImg}
-          {hoverStrips}
-        </Stack>
+        {chartCanvas}
         <Row style={{ width: CPU_CHART_WIDTH, alignItems: "center", justifyContent: "space-between" }}>
           {...[0, 1, 2, 3, 4].map((idx) => {
             const tEl = (
@@ -1395,26 +1392,12 @@ export default function Root() {
     );
 
     zi.createEffect(() => {
-      const dark = isDark();
-      const p = palette(dark);
-      const col = hoveredCol();
-      zi.setImageSrc(chartImg, buildCpuDotMatrixSvg(rangeSamples(), dark, col));
-      zi.patchStyle(chartBox, {
-        background: dark ? "rgba(10,132,255,0.10)" : "rgba(0,122,255,0.06)",
-      });
+      const p = palette(isDark());
       zi.patchStyle(tipTimeEl, { color: p.textMuted });
       zi.patchStyle(tipSysLbl, { color: p.textSecondary });
       zi.patchStyle(tipUserLbl, { color: p.textSecondary });
       zi.patchStyle(tipSysVal, { color: p.textPrimary });
       zi.patchStyle(tipUserVal, { color: p.textPrimary });
-      const colX = 14 + CPU_CHART_PAD + Math.max(0, col) * CPU_CHART_STEP_X;
-      const tipLeft = Math.max(0, Math.min(CPU_CHART_WIDTH + 28 - 126, Math.round(colX - 63)));
-      zi.setLeft(tooltipCard, tipLeft);
-      zi.patchStyle(tooltipCard, {
-        display: col >= 0 ? "flex" : "none",
-        background: dark ? "#2C2C2E" : "#FFFFFF",
-        border: { width: 1, color: dark ? "#3A3A3F" : "rgba(0,0,0,0.08)" },
-      });
     });
 
     const loadCard = makeCard([
