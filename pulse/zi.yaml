@@ -1,0 +1,13 @@
+app:
+  name: pulse
+  id: dev.zi.pulse
+  version: 1.0.0
+  entry: src/App.tsx
+
+window:
+  title: Pulse
+  width: 1200
+  height: 780
+  scroll: false
+  titlebar: immersive
+  titlebar_height: 44
