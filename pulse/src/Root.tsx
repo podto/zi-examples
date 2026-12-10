@@ -36,12 +36,12 @@ import {
   APP_ICONS,
   CHROME_ICONS,
   CPU_APP_ICONS,
-  CPU_CHART_COLS,
   CPU_CHART_HEIGHT,
   CPU_CHART_PAD,
-  CPU_CHART_STEP_X,
   CPU_CHART_WIDTH,
   NAV_ICONS,
+  cpuColsForWidth,
+  cpuStepX,
   drawCpuDotMatrix,
   type CpuSample,
 } from "./icons.ts";
@@ -1128,11 +1128,11 @@ export default function Root() {
       { sys: 7, user: 16 }, { sys: 7, user: 12 },
     ];
 
-    const rangeSamples = (): CpuSample[] => {
+    const rangeSamples = (cols: number): CpuSample[] => {
       const r = range();
       const shift = r === "1m" ? 12 : r === "5m" ? 24 : r === "15m" ? 36 : 0;
       const out: CpuSample[] = [];
-      for (let i = 0; i < CPU_CHART_COLS; i++) {
+      for (let i = 0; i < cols; i++) {
         out.push(baseSamples[(i + shift) % baseSamples.length]);
       }
       return out;
@@ -1268,25 +1268,29 @@ export default function Root() {
       zi.patchStyle(curUnit, { color: p.textMuted });
     });
 
+    const chartW = zi.signal(CPU_CHART_WIDTH);
     const hoveredCol = zi.signal(-1);
-    const formatAgo = (colIdx: number): string => {
-      if (colIdx < 0 || colIdx >= CPU_CHART_COLS - 1) return "现在";
+    const formatAgo = (colIdx: number, cols: number): string => {
+      if (colIdx < 0 || cols <= 1 || colIdx >= cols - 1) return "现在";
       const totalSec = range() === "1m" ? 60 : range() === "5m" ? 300 : range() === "15m" ? 900 : 3600;
-      const secAgo = Math.max(1, Math.round(((CPU_CHART_COLS - 1 - colIdx) / (CPU_CHART_COLS - 1)) * totalSec));
+      const secAgo = Math.max(1, Math.round(((cols - 1 - colIdx) / (cols - 1)) * totalSec));
       if (secAgo < 60) return `${secAgo}秒前`;
       const m = Math.floor(secAgo / 60);
       const s = secAgo % 60;
       return s > 0 ? `${m}分${s}秒前` : `${m}分钟前`;
     };
 
-    const tipTimeEl = <ReactiveText text={() => formatAgo(hoveredCol())} style={{ fontSize: 11 }} />;
+    const tipTimeEl = (
+      <ReactiveText text={() => formatAgo(hoveredCol(), cpuColsForWidth(chartW()))} style={{ fontSize: 11 }} />
+    );
     const tipSysLbl = <Text text="系统" style={{ fontSize: 12 }} />;
     const tipUserLbl = <Text text="用户" style={{ fontSize: 12 }} />;
     const tipSysVal = (
       <ReactiveText
         text={() => {
-          const idx = hoveredCol();
-          const arr = rangeSamples();
+          const cols = cpuColsForWidth(chartW());
+          const idx = Math.min(cols - 1, hoveredCol());
+          const arr = rangeSamples(cols);
           return idx >= 0 && idx < arr.length ? `${arr[idx].sys}%` : "";
         }}
         style={{ fontSize: 12, fontWeight: 700 }}
@@ -1295,8 +1299,9 @@ export default function Root() {
     const tipUserVal = (
       <ReactiveText
         text={() => {
-          const idx = hoveredCol();
-          const arr = rangeSamples();
+          const cols = cpuColsForWidth(chartW());
+          const idx = Math.min(cols - 1, hoveredCol());
+          const arr = rangeSamples(cols);
           return idx >= 0 && idx < arr.length ? `${arr[idx].user}%` : "";
         }}
         style={{ fontSize: 12, fontWeight: 700 }}
@@ -1304,9 +1309,12 @@ export default function Root() {
     );
 
     const tooltipLeft = () => {
-      const col = hoveredCol();
-      const colX = 14 + CPU_CHART_PAD + Math.max(0, col) * CPU_CHART_STEP_X;
-      return Math.max(0, Math.min(CPU_CHART_WIDTH + 28 - 126, Math.round(colX - 63)));
+      const w = chartW();
+      const cols = cpuColsForWidth(w);
+      const stepX = cpuStepX(w, cols);
+      const col = Math.min(cols - 1, Math.max(0, hoveredCol()));
+      const colX = 14 + CPU_CHART_PAD + col * stepX;
+      return Math.max(0, Math.min(w + 28 - 126, Math.round(colX - 63)));
     };
 
     const tooltipCard = (
@@ -1347,20 +1355,33 @@ export default function Root() {
           if (!h) hoveredCol.set(-1);
         }}
         onPointerMove={(lx: number) => {
-          const idx = Math.round((lx - CPU_CHART_PAD) / CPU_CHART_STEP_X);
-          const clamped = Math.max(0, Math.min(CPU_CHART_COLS - 1, idx));
+          const w = chartW.peek();
+          const cols = cpuColsForWidth(w);
+          const stepX = cpuStepX(w, cols);
+          const idx = Math.round((lx - CPU_CHART_PAD) / stepX);
+          const clamped = Math.max(0, Math.min(cols - 1, idx));
           if (hoveredCol.peek() !== clamped) hoveredCol.set(clamped);
         }}
         style={{
-          width: CPU_CHART_WIDTH,
+          width: "100%",
           height: CPU_CHART_HEIGHT,
         }}
       >
         <Canvas2D
-          width={CPU_CHART_WIDTH}
+          width="100%"
           height={CPU_CHART_HEIGHT}
+          onViewportChange={(w) => {
+            if (w > 0 && Math.round(w) !== Math.round(chartW.peek())) {
+              chartW.set(w);
+              const maxCol = cpuColsForWidth(w) - 1;
+              if (hoveredCol.peek() > maxCol) hoveredCol.set(maxCol);
+            }
+          }}
           draw={(ctx) => {
-            drawCpuDotMatrix(ctx, rangeSamples(), isDark(), hoveredCol());
+            const w = ctx.width > 0 ? ctx.width : chartW();
+            const cols = cpuColsForWidth(w);
+            const hCol = hoveredCol();
+            drawCpuDotMatrix(ctx, rangeSamples(cols), isDark(), hCol >= 0 ? Math.min(cols - 1, hCol) : -1);
           }}
         />
       </Control>
@@ -1369,6 +1390,7 @@ export default function Root() {
     const chartBox = (
       <Column
         style={{
+          width: "100%",
           radius: 12,
           padding: { left: 14, right: 14, top: 12, bottom: 10 },
           gap: 6,
@@ -1376,7 +1398,7 @@ export default function Root() {
         }}
       >
         {chartCanvas}
-        <Row style={{ width: CPU_CHART_WIDTH, alignItems: "center", justifyContent: "space-between" }}>
+        <Row style={{ width: "100%", alignItems: "center", justifyContent: "space-between" }}>
           {...[0, 1, 2, 3, 4].map((idx) => {
             const tEl = (
               <ReactiveText
@@ -1412,8 +1434,8 @@ export default function Root() {
         </Row>,
       ),
       <Stack>
-        <Column style={{ gap: 12 }}>
-          <Row style={{ alignItems: "flex-start", padding: { top: 2, bottom: 2, left: 0, right: 0 } }}>
+        <Column style={{ width: "100%", gap: 12 }}>
+          <Row style={{ width: "100%", alignItems: "flex-start", padding: { top: 2, bottom: 2, left: 0, right: 0 } }}>
             <Column style={{ width: 110, gap: 2, flexShrink: 0 }}>
               {curLabel}
               <Row style={{ alignItems: "flex-end", gap: 2 }}>

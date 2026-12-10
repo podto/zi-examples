@@ -235,15 +235,31 @@ export const CPU_CHART_PAD = 6;
 export const CPU_CHART_WIDTH = Math.round(CPU_CHART_PAD * 2 + (CPU_CHART_COLS - 1) * CPU_CHART_STEP_X);
 export const CPU_CHART_HEIGHT = Math.round(CPU_CHART_PAD * 2 + 17 * CPU_CHART_STEP_Y);
 
+export function cpuColsForWidth(w: number): number {
+  const eff = w > 40 ? w : CPU_CHART_WIDTH;
+  return Math.max(40, Math.min(240, Math.round((eff - CPU_CHART_PAD * 2) / CPU_CHART_STEP_X) + 1));
+}
+
+export function cpuStepX(w: number, cols: number): number {
+  const eff = w > 40 ? w : CPU_CHART_WIDTH;
+  return cols > 1 ? (eff - CPU_CHART_PAD * 2) / (cols - 1) : CPU_CHART_STEP_X;
+}
+
 export function drawCpuDotMatrix(
-  ctx: { setFillColor(r: number, g: number, b: number, a?: number): void; fillCircle(cx: number, cy: number, r: number): void },
+  ctx: {
+    readonly width: number;
+    setFillColor(r: number, g: number, b: number, a?: number): void;
+    fillCircle(cx: number, cy: number, r: number): void;
+  },
   samples: CpuSample[],
   dark: boolean,
   hoveredCol = -1,
 ): void {
   const cols = samples.length;
+  if (cols === 0) return;
   const rows = 18;
   const r = 2.85;
+  const stepX = cpuStepX(ctx.width, cols);
   const bgRgb: [number, number, number] = dark ? [100 / 255, 210 / 255, 1] : [0, 122 / 255, 1];
   const sysRgb: [number, number, number] = dark ? [1, 69 / 255, 58 / 255] : [1, 59 / 255, 48 / 255];
   const userRgb: [number, number, number] = dark ? [10 / 255, 132 / 255, 1] : [0, 122 / 255, 1];
@@ -253,12 +269,11 @@ export function drawCpuDotMatrix(
     const s = samples[c];
     const sysRows = Math.min(rows, Math.max(0, Math.round((s.sys / 100) * rows)));
     const totalRows = Math.min(rows, Math.max(sysRows, Math.round(((s.sys + s.user) / 100) * rows)));
-    const cx = CPU_CHART_PAD + c * CPU_CHART_STEP_X;
+    const cx = CPU_CHART_PAD + c * stepX;
     const isHov = hasHover && c === hoveredCol;
     const activeOp = isHov ? 1 : hasHover ? 0.34 : 0.88;
     const bgOp = isHov ? (dark ? 0.26 : 0.22) : hasHover ? (dark ? 0.12 : 0.11) : dark ? 0.16 : 0.13;
 
-    // Group per-column dots by paint state (at most 3 setFillColor calls per column).
     const emptyCount = rows - totalRows;
     if (emptyCount > 0) {
       ctx.setFillColor(bgRgb[0], bgRgb[1], bgRgb[2], bgOp);

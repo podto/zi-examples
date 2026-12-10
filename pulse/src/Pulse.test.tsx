@@ -45,7 +45,17 @@ test("switches across sidebar views cleanly", () => {
   expect(s.getByText("处理器负载")).toBeTruthy();
   expect(s.getByText("8 个逻辑处理器")).toBeTruthy();
   expect(s.getByText("CPU 占用最多")).toBeTruthy();
-  expect(s.getByText("-60分")).toBeTruthy();
+  const canvasEl = s.getByKind("canvas_2d");
+  const rCanvas = s.rect(canvasEl)!;
+  const tickLeft = s.getByText("-60分");
+  const tickNow = s.getAllByText("现在")[0]!;
+  const rLeft = s.rect(tickLeft)!;
+  const rNow = s.rect(tickNow)!;
+  // Ticks row spans full card width strictly beneath the dot-matrix Canvas2D (not pushed side-by-side).
+  expect(rCanvas.w >= 400).toBeTruthy();
+  expect(rLeft.y >= rCanvas.y + rCanvas.h).toBeTruthy();
+  expect(Math.abs(rNow.y - rLeft.y) <= 2).toBeTruthy();
+  expect(rNow.x - rLeft.x >= 380).toBeTruthy();
   s.click(s.getByText("1 分钟"));
   expect(s.getByText("-60秒")).toBeTruthy();
 
